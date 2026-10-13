@@ -6,8 +6,10 @@ Hebrew RTL multiplayer card game for 2–10 players, now prepared for **Vercel +
 
 ## Deploy
 
+The Vercel migration is on `vercel-ready`, with a reviewable pull request to `main`. Select this branch for production (Vercel Settings → Environments → Production → Branch Tracking). The original Sites source remains on `main` until the migration is merged.
+
 1. Create a Supabase project and run `supabase/setup.sql` in its SQL Editor.
-2. Import `ArikAx/Liars-poker` into Vercel, using the `main` branch, Next.js preset, root directory, Node 24, `npm ci`, and `npm run build`. Leave output directory at its Next.js default.
+2. Import `ArikAx/Liars-poker` into Vercel, using the `vercel-ready` branch, Next.js preset, root directory, Node 24, `npm ci`, and `npm run build`. Leave output directory at its Next.js default.
 3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and server-only `SUPABASE_SECRET_KEY` in Vercel.
 4. Configure Supabase Site URL, email templates and SMTP as described in the Hebrew guide. Email confirmation and recovery use `/auth/confirm` with token hashes.
 

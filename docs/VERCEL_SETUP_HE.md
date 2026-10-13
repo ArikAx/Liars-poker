@@ -1,6 +1,6 @@
 # העלאת פוקר שקרני ל־Vercel
 
-הקוד ב־`main` מותאם ל־Next.js על Vercel. המשחק משתמש ב־Supabase עבור התחברות באימייל וסיסמה ומסד נתונים PostgreSQL. אין צורך בחשבון ChatGPT כדי לשחק בגרסה הזו.
+הקוד בענף `vercel-ready` מותאם ל־Next.js על Vercel. המשחק משתמש ב־Supabase עבור התחברות באימייל וסיסמה ומסד נתונים PostgreSQL. אין צורך בחשבון ChatGPT כדי לשחק בגרסה הזו.
 
 ## 1. יצירת פרויקט Supabase
 
@@ -43,7 +43,7 @@
 | הגדרה | ערך |
 |---|---|
 | Framework Preset | Next.js |
-| Production Branch | main |
+| Production Branch | vercel-ready |
 | Root Directory | שורש המאגר (`./`) |
 | Node.js Version | 24.x |
 | Install Command | npm ci |
@@ -63,6 +63,8 @@
 | `SUPABASE_SECRET_KEY` | Secret key, או service_role הישן |
 
 הגדר לפחות ל־Production. אם גם Preview מופעל, עדיף פרויקט Supabase נפרד כדי שבדיקות לא ישנו משחק חי. אל תוסיף קידומת NEXT_PUBLIC למפתח הסודי. אל תעלה מפתחות ל־GitHub ואל תשלח אותם בצ׳אט.
+
+אם מסך הייבוא אינו מאפשר לבחור ענף, לאחר יצירת הפרויקט היכנס ל־Settings → Environments → Production → Branch Tracking והגדר `vercel-ready`, ואז צור Deployment מהענף הזה. ניסיון בנייה אוטומטי מ־`main` הישן אינו הגרסה המוכנה ל־Vercel.
 
 לחץ Deploy. בסיום העתק את כתובת הייצור הקבועה של הפרויקט, לדוגמה `https://YOUR-PROJECT.vercel.app` — לא כתובת פריסה זמנית עם מזהה commit.
 
@@ -140,3 +142,5 @@
 - https://supabase.com/docs/guides/auth/server-side/creating-a-client
 - https://supabase.com/docs/guides/getting-started/tutorials/with-nextjs
 - https://supabase.com/docs/guides/auth/auth-smtp
+
+הגרסה זמינה בענף נפרד ובבקשת מיזוג כדי להשאיר את תשתית Sites המקורית ב־main. אפשר לפרוס ישירות מ־vercel-ready; מיזוג ל־main אינו תנאי לפריסה.
