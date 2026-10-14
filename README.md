@@ -1,71 +1,58 @@
 # פוקר שקרני · Liar’s Poker
 
-A Hebrew, right-to-left multiplayer card game for 2–10 players, with a single shared table and a local practice mode.
+Hebrew RTL multiplayer card game for 2–10 players, now prepared for **Vercel + Supabase**.
 
-Live application: https://liars-poker-table.cubikuki.chatgpt.site
+**[מדריך העלאה מלא בעברית](docs/VERCEL_SETUP_HE.md)** · [Database setup](supabase/setup.sql) · [Environment example](.env.example)
 
-## Features
+## Deploy
 
-- One online table, private hands and server-validated actions.
-- Four cards per player, one card lost by the round loser, elimination at zero, last player wins.
-- Ten custom hand categories (no straights or flushes).
-- A compact landscape layout for phones and a separate round-results grid.
-- Prepare a hand between rounds; it is not submitted automatically.
-- Local practice against two computer players.
-- Installable PWA: home-screen icons, standalone display, landscape preference, Android/Chromium install prompt, and iPhone installation instructions.
+The Vercel migration is on `vercel-ready`, with a reviewable pull request to `main`. Select this branch for production (Vercel Settings → Environments → Production → Branch Tracking). The original Sites source remains on `main` until the migration is merged.
 
-## Install on a phone
+1. Create a Supabase project and run `supabase/setup.sql` in its SQL Editor.
+2. Import `ArikAx/Liars-poker` into Vercel, using the `vercel-ready` branch, Next.js preset, root directory, Node 24, `npm ci`, and `npm run build`. Leave output directory at its Next.js default.
+3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and server-only `SUPABASE_SECRET_KEY` in Vercel.
+4. Configure Supabase Site URL, email templates and SMTP as described in the Hebrew guide. Email confirmation and recovery use `/auth/confirm` with token hashes.
 
-Open the live URL in the device browser and sign in if asked. The current deployment is owner-private; installing it does not grant other users access.
-
-- **iPhone/iPad:** open in Safari → Share → Add to Home Screen → keep “Open as Web App” enabled if shown → Add.
-- **Android:** open in Chrome → use the in-game installation button when the browser offers an install prompt, or use the browser menu.
-- If viewing inside ChatGPT or another app, copy the URL from the installation dialog into Safari or Chrome first.
-
-The manifest requests landscape; orientation support depends on the browser. Offline launches show a reconnect screen, not a playable online table. Authenticated pages and game data are never stored by the service worker. Practice already open in memory can continue without the game API.
-
-## Architecture
-
-React 19 / TypeScript / Vinext on Cloudflare Workers, with a Cloudflare D1 database. Online clients poll approximately every 1.2 seconds. D1 compare-and-swap updates prevent two concurrent moves from overwriting one another. The API sends each player only their own cards until the reveal.
-
-Production identity is supplied by the ChatGPT Sites gateway using `oai-authenticated-user-id`. This header must only be trusted behind that gateway. Do not expose this server directly on another host without replacing or protecting the authentication boundary.
+This is a dynamic Next.js application, not a GitHub Pages static export. No ChatGPT account or Cloudflare D1 binding is required on Vercel. The old Sites deployment is separate and is not modified by this repository update.
 
 ## Local development
 
-Requires Node.js 22.13 or newer (Node 24 recommended) and pnpm 11.25.0. A clean clone defaults to the portable execution profile.
+Node 24.x and npm:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm run build
-pnpm exec wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_concerned_odin.sql
-pnpm run dev
+npm ci
+cp .env.example .env.local
+# Fill in your development Supabase credentials and run supabase/setup.sql there.
+npm run dev
 ```
 
-Use the local URL printed by the dev server. In portable development only, `/signin-with-chatgpt?return_to=/` simulates a local user. Practice is available independently of the online API. Do not replay an already applied database migration. Local and production databases are separate.
+Then open http://localhost:3000. Practice mode runs locally; online play requires the configured database and user sessions.
 
 ```sh
-pnpm run typecheck
-pnpm test
-pnpm run build
+npm run typecheck
+npm test
+npm run build
+npm start
 ```
 
-## Source map
+## Architecture and privacy
 
-- `app/page.tsx`: table, practice mode, bidding controls, results and dialogs.
-- `app/globals.css`: responsive and landscape styles.
-- `app/api/game/route.ts`: authenticated multiplayer API and concurrency control.
-- `lib/game.ts`: shared game rules, random dealing, penalties and visibility.
-- `db/` and `drizzle/`: database schema and migration history.
-- `app/pwa-install.tsx`: install flow and service-worker registration.
-- `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `public/icons/`: PWA assets.
-- `build/`, `scripts/`, `.openai/hosting.json`: retained Sites build integration.
+- Next.js App Router on the Node.js runtime; React 19 and TypeScript.
+- Supabase Auth: email/password registration, confirmation, login, logout and password recovery.
+- Only Route Handlers access authentication. They verify claims and refresh sessions using `@supabase/ssr`, storing cookies with HttpOnly, SameSite=Lax and Secure in production. No browser auth client or middleware is needed because no authenticated Server Component reads sessions.
+- Supabase PostgreSQL stores one shared table state. Optimistic version matching makes updates atomic and rejects stale concurrent actions.
+- The database table denies direct access to `anon` and `authenticated` roles. Only the server's Supabase secret can read all hands. Browser responses are filtered per player until reveal.
+- The server ignores all client-provided identity headers, including old Sites headers.
+- API responses use `private, no-store`. The PWA worker caches only offline assets, never game data, login flows or authenticated HTML.
 
-## Hosting
+## Game
 
-This repository is the source backup for the existing Sites deployment. A GitHub push alone does not publish the site. The current server uses Cloudflare D1 and Sites authentication; it is not a GitHub Pages static app. Deploy updates through the Sites source/build/deployment workflow and preserve the configured site identity.
+Each player starts with four cards. Declare a combination believed to exist across everyone's hands, raise the last declaration, or challenge. The round loser loses one card. At zero cards they leave; the last player wins. There are ten custom combination categories and no straights or flushes.
 
-No credentials, database contents, installed dependencies, or build outputs belong in Git.
+The app includes a landscape mobile layout, round-results grid, editable next-round bid, local practice against two bots, and PWA installation. Install from the new Vercel URL after deployment; a previously installed Sites icon does not migrate automatically.
 
 ## Current limits
 
-Online play requires internet and access to the Site. There is no automatic turn timeout, replacement of disconnected players, or independent email/password registration yet. A player who disconnects can return with the same account; the current turn waits for them. Browser/device installation and multi-user end-to-end verification remain necessary before a wider release.
+One shared table, polling approximately every 1.2 seconds, no automatic turn timeouts or replacement for disconnected players. Online sessions, users and game state are new for this deployment, not imported from Sites. Production Supabase, SMTP, real multi-user and device installation checks require your configured services.
+
+Use a separate Supabase project for Preview deployments to keep test moves out of the production game. Do not publish secret keys or add public read policies to `game_state`.
